@@ -82,3 +82,11 @@ export function removeWrongs(keys) {
   data.wrongs = (data.wrongs || []).filter(w => !set.has(`${w.a}${w.op}${w.b}`));
   save(data);
 }
+
+/** 跨设备同步：读取/写回整份存档（同步码方案，无后端） */
+export function getRawSave() {
+  return load();
+}
+export function saveRaw(data) {
+  save(data);
+}

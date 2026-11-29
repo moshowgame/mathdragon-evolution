@@ -65,6 +65,7 @@
         <button class="btn-home-action learn" id="btn-learn">📚 学习乐园</button>
         <button class="btn-home-action challenge" id="btn-challenge">⏱️ 1分钟口算王</button>
         <button class="btn-home-action report" id="btn-report">📊 家长报告</button>
+        <button class="btn-home-action sync" id="btn-sync-home">🔄 同步进度</button>
         <button class="btn-home-action install" id="btn-install">📲 收藏到桌面</button>
       </div>
     </section>
@@ -180,6 +181,37 @@
         <h3 class="setup-label">📖 最近错题本</h3>
         <div id="report-wrong-list" class="wrong-list"></div>
         <button class="btn-start small" id="btn-redo-wrongs">🔄 重做这些错题</button>
+      </div>
+      <div class="report-block" id="sync-block">
+        <h3 class="setup-label">🔄 同步进度到其他设备</h3>
+        <p class="sync-hint">星星/打卡/各模块统计全存在这台设备里（错题本不参与同步）。换平板、换手机？点「生成同步码」，用同步码、链接或二维码把进度带到另一台设备，一键合并，两边都取更好的成绩。</p>
+        <div class="sync-actions">
+          <button class="sync-btn" id="btn-sync-gen">📤 生成同步码</button>
+          <button class="sync-btn" id="btn-sync-import">📥 导入同步码</button>
+        </div>
+        <div id="sync-out" class="hidden">
+          <div id="sync-qr" class="sync-qr" title="用另一台设备的相机扫码，打开即导入"></div>
+          <label class="sync-label">同步码（复制全文发给另一台设备）</label>
+          <textarea id="sync-code" rows="4" readonly></textarea>
+          <div class="sync-actions">
+            <button class="sync-btn" id="btn-sync-copy">📋 复制同步码</button>
+          </div>
+          <label class="sync-label">同步链接（点开即导入）</label>
+          <textarea id="sync-link" rows="3" readonly></textarea>
+          <div class="sync-actions">
+            <button class="sync-btn" id="btn-sync-copy-link">🔗 复制同步链接</button>
+            <button class="sync-btn" id="btn-sync-share">💬 分享给爸爸妈妈</button>
+          </div>
+        </div>
+        <div id="sync-in" class="hidden">
+          <label class="sync-label">粘贴另一台设备的同步码或同步链接</label>
+          <textarea id="sync-input" rows="4" placeholder="粘贴 MD1.xxxx 同步码，或整条 https://…#s=MD1.xxxx 链接"></textarea>
+          <div class="sync-actions">
+            <button class="sync-btn primary" id="btn-sync-do-import">✅ 合并到这台设备</button>
+            <button class="sync-btn" id="btn-sync-scan">📷 扫码导入</button>
+          </div>
+        </div>
+        <p id="sync-msg" class="sync-msg"></p>
       </div>
     </section>
 
@@ -346,6 +378,7 @@
   <!-- 进化特效画布 -->
   <canvas id="fx-canvas" class="fx-canvas"></canvas>
 
+  <script defer src="./js/vendor/qrcode.js"></script>
   <script type="module" src="./js/main.js"></script>
 </body>
 </html>

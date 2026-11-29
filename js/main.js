@@ -200,7 +200,20 @@ function init() {
     renderReport();
     showScreen('report');
     sfx.pickup();
+    import('./sync.js').then(m => m.initSync());
   });
+  // 同步进度：首页按钮（跳到报告页同步区）+ 导入后刷新首页星星/打卡
+  $('#btn-sync-home').addEventListener('click', () => {
+    renderReport();
+    showScreen('report');
+    sfx.pickup();
+    import('./sync.js').then(m => { m.initSync(); m.focusSync(); });
+  });
+  window.addEventListener('sync:imported', () => renderHomeStats());
+  // 从同步链接打开（#s=xxx）时弹出导入确认
+  if (location.hash.includes('s=')) {
+    import('./sync.js').then(m => m.checkHashImport());
+  }
   $('#btn-back-report').addEventListener('click', () => {
     renderHomeStats();
     showScreen('home');

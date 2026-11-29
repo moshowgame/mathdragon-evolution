@@ -197,6 +197,20 @@ await sleep(1200);
 await shot('13-english-game');
 console.log('✓ 12-english-words / 13-english-game');
 
+// 14 进度同步（报告页同步区 + 二维码）
+await click('#btn-back-en'); // 游戏中 → 回玩法选择
+await sleep(300);
+await click('#btn-back-en'); // 玩法选择 → 回首页
+await sleep(400);
+await click('#btn-report');
+await sleep(600);
+await click('#btn-sync-gen');
+await sleep(600);
+await page.$eval('#sync-block', el => el.scrollIntoView({ block: 'center' }));
+await sleep(400);
+await shot('14-sync');
+console.log('✓ 14-sync');
+
 await browser.close();
 server.close();
 
