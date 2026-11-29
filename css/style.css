@@ -703,3 +703,82 @@ body.fx-shake { animation: screen-shake 1.2s ease; }
   .dragon { width: 96px; height: 112px; }
   .explain-step { font-size: 18px; }
 }
+
+/* ---------- 英语乐园：左学习 + 右练习 ---------- */
+.module-en { background: linear-gradient(160deg, #fff 60%, #e3f2fd); }
+
+.en-layout {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 18px; align-items: start;
+}
+.en-learn, .en-practice {
+  background: rgba(255, 255, 255, 0.92); border-radius: 26px;
+  padding: 16px; box-shadow: 0 8px 24px rgba(21, 101, 192, 0.1);
+}
+.en-tabs { display: flex; gap: 10px; margin-bottom: 10px; }
+.en-tab {
+  flex: 1; font-family: inherit; font-size: 17px; font-weight: 800; color: #1565c0;
+  background: #e3f2fd; border: 2px solid #90caf9; border-radius: 999px;
+  padding: 9px 0; cursor: pointer; transition: transform 0.12s;
+}
+.en-tab:hover { transform: scale(1.04); }
+.en-tab.active { background: #1565c0; color: #fff; border-color: #1565c0; }
+.en-tip { text-align: center; color: #5c6bc0; font-size: 14px; margin: 4px 0 12px; }
+
+/* 字母墙 */
+.en-wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.en-letter {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-family: inherit; background: #fff; border: 2px solid #90caf9; border-radius: 16px;
+  padding: 10px 4px; cursor: pointer; transition: transform 0.12s, border-color 0.12s;
+}
+.en-letter:hover { transform: scale(1.06); border-color: #1e88e5; }
+.en-letter.speaking { border-color: #ff7043; background: #fff3e0; animation: wiggle 0.4s ease; }
+.en-upper { font-size: 26px; font-weight: 900; color: #1565c0; line-height: 1; }
+.en-lower { font-size: 18px; font-weight: 700; color: #64b5f6; line-height: 1; }
+.en-eg { font-size: 12px; color: #5c6bc0; white-space: nowrap; }
+
+/* 单词卡 */
+.en-word-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.en-word-card {
+  display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center;
+  font-family: inherit; text-align: left; background: #fff; border: 2px solid #90caf9;
+  border-radius: 16px; padding: 10px; cursor: pointer; transition: transform 0.12s, border-color 0.12s;
+}
+.en-word-card:hover { transform: scale(1.04); border-color: #1e88e5; }
+.en-word-card.speaking { border-color: #ff7043; background: #fff3e0; }
+.en-word-emoji { grid-row: span 2; font-size: 32px; text-align: center; }
+.en-word-en { font-size: 19px; font-weight: 900; color: #1565c0; line-height: 1.1; }
+.en-word-zh { font-size: 13px; color: #5c6bc0; }
+.en-word-ipa { grid-column: 2; font-size: 11px; color: #90a4ae; font-family: 'Segoe UI', sans-serif; }
+
+/* 右侧练习 */
+.en-modes { display: grid; gap: 12px; }
+.en-practice .py-mode-card { border-color: #90caf9; box-shadow: 0 6px 16px rgba(21, 101, 192, 0.12); }
+.en-practice .py-progress { color: #1565c0; }
+.en-practice .py-target { background: #e3f2fd; color: #1565c0; min-height: 80px; line-height: 80px; }
+.en-prompt { text-align: center; font-weight: 800; color: #1e88e5; font-size: 17px; margin-top: 8px; }
+.en-practice .btn-start.small { background: #1e88e5; }
+.en-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; max-width: 460px; margin: 16px auto; }
+.en-option {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-family: inherit; background: #fff; border: 3px solid #90caf9; border-radius: 18px;
+  padding: 14px 8px; cursor: pointer; transition: transform 0.12s;
+}
+.en-option:hover:not(:disabled) { transform: scale(1.05); border-color: #1e88e5; }
+.en-option.right { background: #c8e6c9; border-color: #43a047; animation: pop-in 0.3s; }
+.en-option.wrong { background: #ffcdd2; border-color: #e53935; animation: shake 0.4s; }
+.en-option:disabled { opacity: 0.92; cursor: default; }
+.en-opt-letter { font-size: 34px; font-weight: 900; color: #1565c0; }
+.en-opt-emoji { font-size: 36px; line-height: 1; }
+.en-opt-word { font-size: 22px; font-weight: 900; color: #1565c0; }
+.en-opt-word.zh { font-size: 20px; }
+.en-practice .question-bubble { border-color: #90caf9; }
+.en-practice .py-note { background: #e3f2fd; border-color: #90caf9; color: #37474f; }
+.en-practice .py-finish-title { color: #1565c0; }
+.en-practice .py-finish-stars { color: #37474f; }
+
+@media (max-width: 860px) {
+  .en-layout { grid-template-columns: 1fr; }
+  .en-wall { grid-template-columns: repeat(4, 1fr); }
+}

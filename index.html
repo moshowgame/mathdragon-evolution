@@ -55,6 +55,11 @@
           <span class="module-name">拼音王国</span>
           <span class="module-desc">听一听，认一认单韵母！</span>
         </button>
+        <button class="module-card module-en" data-module="en">
+          <span class="module-emoji">🔤</span>
+          <span class="module-name">英语乐园</span>
+          <span class="module-desc">听发音，认识字母和单词！</span>
+        </button>
       </div>
       <div class="home-actions">
         <button class="btn-home-action learn" id="btn-learn">📚 学习乐园</button>
@@ -222,6 +227,63 @@
       </div>
 
       <div id="py-finish" class="hidden"></div>
+    </section>
+
+    <!-- 英语乐园：左学习（字母墙 / 单词卡）+ 右练习（听音猜单词 / 中文 / 字母） -->
+    <section id="screen-english" class="screen hidden">
+      <header class="screen-header">
+        <button class="btn-back" id="btn-back-en">⬅ 返回</button>
+        <h2>🔤 英语乐园</h2>
+      </header>
+      <div class="en-layout">
+        <div class="en-learn" id="en-learn">
+          <div class="en-tabs">
+            <button class="en-tab active" data-tab="abc">🔤 字母</button>
+            <button class="en-tab" data-tab="words">📕 单词</button>
+          </div>
+          <div id="en-abc" class="en-pane">
+            <p class="en-tip">点一点字母：先听名字，再听拼读，最后听单词！</p>
+            <div class="en-wall" id="en-wall"></div>
+          </div>
+          <div id="en-words" class="en-pane hidden">
+            <p class="en-tip">点一点卡片，听单词发音！</p>
+            <div class="py-pools" id="en-cats"></div>
+            <div class="en-word-grid" id="en-word-grid"></div>
+          </div>
+        </div>
+        <div class="en-practice">
+          <div id="en-right-home">
+            <p class="en-tip">🎧 练习时间：左边学一学，右边考考你！</p>
+            <div class="py-modes en-modes">
+              <button class="py-mode-card" id="en-btn-word">
+                <span class="module-emoji">👂</span>
+                <span class="module-name">听发音猜单词</span>
+                <span class="module-desc">听发音，选出正确的单词</span>
+              </button>
+              <button class="py-mode-card" id="en-btn-mean">
+                <span class="module-emoji">🀄</span>
+                <span class="module-name">听发音猜中文</span>
+                <span class="module-desc">听发音，选出中文意思</span>
+              </button>
+              <button class="py-mode-card" id="en-btn-letter">
+                <span class="module-emoji">🔤</span>
+                <span class="module-name">听发音选字母</span>
+                <span class="module-desc">听名字或拼读，选出字母</span>
+              </button>
+            </div>
+          </div>
+          <div id="en-game" class="hidden">
+            <div class="py-progress" id="en-progress">第 1 / 10 题</div>
+            <div class="en-prompt" id="en-prompt">听一听，是哪个单词？</div>
+            <div class="py-target" id="en-target" title="点击重听">🔊</div>
+            <button class="btn-start small" id="en-replay">🔊 再听一次</button>
+            <div class="en-options" id="en-options"></div>
+            <div class="question-bubble" id="en-bubble">选好啦？点击卡片就知道对不对！</div>
+            <div class="py-note hidden" id="en-note"></div>
+          </div>
+          <div id="en-finish" class="hidden"></div>
+        </div>
+      </div>
     </section>
 
     <!-- 学习乐园：加减乘除与方程的动画解析 -->

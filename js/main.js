@@ -30,6 +30,13 @@ function init() {
         import('./pinyin.js').then(m => m.initPinyin());
         return;
       }
+      if (card.dataset.module === 'en') {
+        // 英语乐园：左学习 + 右练习
+        showScreen('english');
+        sfx.pickup();
+        import('./english.js').then(m => m.initEnglish());
+        return;
+      }
       setup.module = card.dataset.module;
       setup.level = null;
       setup.mode = 'normal';
@@ -83,6 +90,25 @@ function init() {
     showScreen('home');
   });
   document.addEventListener('py:home', () => {
+    renderHomeStats();
+    showScreen('home');
+  });
+
+  // 英语乐园：练习中先回练习选择区，其余时候回首页
+  $('#btn-back-en').addEventListener('click', () => {
+    const enGame = document.getElementById('en-game');
+    const enFinish = document.getElementById('en-finish');
+    if (!enGame.classList.contains('hidden') || !enFinish.classList.contains('hidden')) {
+      enGame.classList.add('hidden');
+      enFinish.classList.add('hidden');
+      document.getElementById('en-right-home').classList.remove('hidden');
+      sfx.pickup();
+      return;
+    }
+    renderHomeStats();
+    showScreen('home');
+  });
+  document.addEventListener('en:home', () => {
     renderHomeStats();
     showScreen('home');
   });
@@ -143,7 +169,7 @@ function init() {
 
   // 版本号 + 检查更新：清理 Service Worker 与 Cache Storage 并强制刷新
   // 注意：只清 caches（HTTP 缓存），localStorage（星星/错题本/打卡）完全不动
-  const APP_VERSION = 'v2026.11.22';
+  const APP_VERSION = 'v2026.11.29';
   $('#app-version').textContent = APP_VERSION;
   $('#btn-hard-reload').addEventListener('click', async () => {
     const btn = $('#btn-hard-reload');

@@ -180,6 +180,23 @@ await sleep(800);
 await shot('10-report');
 console.log('✓ 10-report');
 
+// 11 英语乐园（字母墙）
+await click('#btn-back-report');
+await sleep(400);
+await click('.module-card[data-module="en"]');
+await sleep(1500);
+await shot('11-english-abc');
+console.log('✓ 11-english-abc');
+
+// 12 英语乐园（单词分类）+ 听音猜词
+await click('.en-tab[data-tab="words"]');
+await sleep(800);
+await shot('12-english-words');
+await click('#en-btn-word');
+await sleep(1200);
+await shot('13-english-game');
+console.log('✓ 12-english-words / 13-english-game');
+
 await browser.close();
 server.close();
 
