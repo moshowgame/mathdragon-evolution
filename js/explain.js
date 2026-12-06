@@ -70,7 +70,7 @@ const MUL_TIPS = (() => {
   const tips = {};
   for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) {
     const lo = Math.min(a, b), hi = Math.max(a, b);
-    tips[`${a}x${b}`] = formal[lo][hi - 1];
+    tips[`${a}x${b}`] = formal[hi][lo - 1]; // formal[大数][小数-1]，如 2×4 → 二四得八
   }
   return tips;
 })();
@@ -160,6 +160,25 @@ function explainSub({ a, b, answer }) {
   }
 
   const onesA = a % 10;
+
+  // 两位数减两位数：十位减十位、个位减个位，个位不够减向十位借 1
+  if (b >= 10) {
+    const [at, ao] = splitTensOnes(a);
+    const [bt, bo] = splitTensOnes(b);
+    if (ao >= bo) {
+      steps.push({ icon: '✂️', text: `把两个数都拆开：整十数和个位数`, math: `${a} = ${at} + ${ao}，${b} = ${bt} + ${bo}` });
+      steps.push({ icon: '1️⃣', text: `个位先减`, math: `${ao} − ${bo} = ${ao - bo}` });
+      steps.push({ icon: '🔟', text: `十位再减`, math: `${at} − ${bt} = ${at - bt}` });
+      steps.push({ icon: '🎉', text: `合在一起`, math: `${at - bt} + ${ao - bo} = ${answer}`, final: true });
+      return { title: `拆数法：${a} − ${b}`, steps };
+    }
+    // 个位不够减：从十位借 1 当 10（a > b 保证借位后十位仍然够减）
+    steps.push({ icon: '✂️', text: `个位 ${ao} 不够减 ${bo}，从十位借 1 当 10`, math: `${a} = ${at - 10} + ${ao + 10}` });
+    steps.push({ icon: '1️⃣', text: `个位先减`, math: `${ao + 10} − ${bo} = ${ao + 10 - bo}` });
+    steps.push({ icon: '🔟', text: `十位再减`, math: `${at - 10} − ${bt} = ${at - 10 - bt}` });
+    steps.push({ icon: '🎉', text: `合在一起`, math: `${at - 10 - bt} + ${ao + 10 - bo} = ${answer}`, final: true });
+    return { title: `借位减法：${a} − ${b}`, steps };
+  }
 
   // 退位减（个位不够减）：20 以内用破十法，100 以内用拆十法
   if (onesA < b) {

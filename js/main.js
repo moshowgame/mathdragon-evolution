@@ -169,7 +169,7 @@ function init() {
 
   // 版本号 + 检查更新：清理 Service Worker 与 Cache Storage 并强制刷新
   // 注意：只清 caches（HTTP 缓存），localStorage（星星/错题本/打卡）完全不动
-  const APP_VERSION = 'v2026.11.29';
+  const APP_VERSION = 'v2026.12.06';
   $('#app-version').textContent = APP_VERSION;
   $('#btn-hard-reload').addEventListener('click', async () => {
     const btn = $('#btn-hard-reload');

@@ -61,23 +61,11 @@ export function questionsFromWrongs(wrongs) {
 }
 
 // ---------- 加法 ----------
+// 规则：「N 以内」= 两个加数都在 1~N 之间（和可以超过 N）
 function genAdd(level) {
-  if (level === 10) {
-    // 和不超过 10
-    const a = rand(1, 9);
-    const b = rand(1, 10 - a);
-    return { a, b, op: '+', answer: a + b };
-  }
-  if (level === 20) {
-    // 偏重进位加（跨 10），如 8+5
-    const crossing = Math.random() < 0.6;
-    if (crossing) {
-      const a = rand(2, 9);
-      const b = rand(11 - a, Math.min(20 - a, 9));
-      return { a, b, op: '+', answer: a + b, cross10: true };
-    }
-    const a = rand(2, 10);
-    const b = rand(1, Math.min(20 - a, 9));
+  if (level === 10 || level === 20) {
+    const a = rand(1, level);
+    const b = rand(1, level);
     return { a, b, op: '+', answer: a + b };
   }
   // 100 以内：两位数为主，偏重进位
@@ -97,22 +85,11 @@ function genAdd(level) {
 }
 
 // ---------- 减法 ----------
+// 规则：「N 以内」= 被减数和减数都在 N 以内，且被减数更大
 function genSub(level) {
-  if (level === 10) {
-    const a = rand(2, 10);
+  if (level === 10 || level === 20) {
+    const a = rand(2, level);
     const b = rand(1, a - 1);
-    return { a, b, op: '−', answer: a - b };
-  }
-  if (level === 20) {
-    // 偏重退位减（跨 10），如 15-8
-    const crossing = Math.random() < 0.6;
-    if (crossing) {
-      const a = rand(11, 19);
-      const b = rand(a - 10 + 1, 9); // 保证个位不够减
-      return { a, b, op: '−', answer: a - b, cross10: true };
-    }
-    const a = rand(11, 20);
-    const b = rand(1, a % 10); // 个位够减，不退位
     return { a, b, op: '−', answer: a - b };
   }
   // 100 以内：两位数减，偏重退位
@@ -150,10 +127,12 @@ function genMult(level) {
 }
 
 // ---------- 除法（都能整除） ----------
+// 规则：「N 以内」= 被除数和除数都在 N 以内
 function genDiv(level) {
   if (level === 10) {
+    // 被除数不超过 10：除数 1~5，商取 1~⌊10÷除数⌋
     const b = rand(1, 5);
-    const q = rand(1, 5);
+    const q = rand(1, Math.floor(10 / b));
     return { a: b * q, b, op: '÷', answer: q };
   }
   if (level === 20) {
