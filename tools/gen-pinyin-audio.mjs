@@ -60,8 +60,8 @@ const ITEMS = {
   'd-ao4': ['到'], 't-ao1': ['涛'], 'n-ao3': ['脑'], 'l-ao4': ['老'], 'g-ao1': ['高'], 'h-ao3': ['好'],
   'g-ou3': ['狗'], 'h-ou4': ['后'], 't-ou2': ['头'], 'd-ou4': ['豆'],
   'n-iu2': ['牛'], 'l-iu4': ['六'], 'q-iu2': ['球'], 'j-iu3': ['酒'],
-  'x-ie4': ['谢'], 'j-ie3': ['姐'], 'y-e4': ['夜'],
-  'x-ue3': ['雪'], 'y-ue4': ['月'], 'q-ue2': ['缺'],
+  'x-ie4': ['谢'], 'j-ie3': ['姐'],
+  'x-ue3': ['雪'], 'q-ue1': ['缺'],
   'n-v3': ['女'], 'l-v4': ['绿'],
   'sh-an1': ['山'], 's-an3': ['伞'], 'r-an2': ['然'],
   'm-en2': ['门'], 'r-en2': ['人'], 'f-en1': ['分'],
@@ -75,6 +75,10 @@ const ITEMS = {
 
 mkdirSync(OUT_DIR, { recursive: true });
 
+// 可选：只重新生成指定条目，如 node tools/gen-pinyin-audio.mjs q-ue1
+const only = process.argv.slice(2);
+const entries = Object.entries(ITEMS).filter(([name]) => !only.length || only.includes(name));
+
 const tts = new MsEdgeTTS();
 let voice = VOICE;
 try {
@@ -87,7 +91,7 @@ console.log('voice =', voice);
 
 let ok = 0;
 const failed = [];
-for (const [name, candidates] of Object.entries(ITEMS)) {
+for (const [name, candidates] of entries) {
   const file = `${OUT_DIR}/${name}.mp3`;
   let done = false;
   for (const text of candidates) {

@@ -99,6 +99,27 @@ await sleep(700);
 const letterOpt = await page.$eval('#en-options .en-opt-letter', el => el.textContent);
 check('选字母开局（字母选项）', /^[A-Z][a-z]$/.test(letterOpt), letterOpt);
 check('题面提示存在', (await page.$eval('#en-prompt', el => el.textContent)).length > 0);
+check('字母卡显示拼读音标', /^\/.+\/$/.test(await page.$eval('#en-wall .en-letter .en-sound', el => el.textContent)));
+
+// 5b. 连点保护 + 中途返回不误记星星
+const starsBefore = await page.evaluate(() => JSON.parse(localStorage.getItem('mathdragon_v1') || '{}').totalStars || 0);
+await page.evaluate(() => {
+  const opts = [...document.querySelectorAll('#en-options .en-option')];
+  opts[0].click();
+  opts[1].click();
+  opts[2].click();
+});
+await sleep(300);
+const progAfterMulti = await page.$eval('#en-progress', el => el.textContent);
+check('连点只判一次（仍停在第 1 题）', progAfterMulti.includes('1 / 10'), progAfterMulti);
+check('进入第 2 题', await waitProgress('2 / 10'));
+await page.click('#btn-back-en');
+await sleep(300);
+check('返回后回练习选择区', await page.$eval('#en-right-home', el => !el.classList.contains('hidden')));
+await sleep(3200);
+check('中途返回不弹结算面板', await page.$eval('#en-finish', el => el.classList.contains('hidden')));
+const starsAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('mathdragon_v1') || '{}').totalStars || 0);
+check('中途返回不误记星星', starsAfter === starsBefore, `${starsBefore} → ${starsAfter}`);
 
 // 6. 返回首页
 await page.click('#btn-back-en');

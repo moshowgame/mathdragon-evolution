@@ -1,5 +1,5 @@
 // 英语乐园：左侧学习（字母墙 / 单词卡点读）+ 右侧练习（听发音猜单词 / 猜中文 / 选字母）
-// 发音：优先播预编译 MP3（Edge TTS en-US-AnaNeural 预生成 112 个），缺失时回退浏览器 speechSynthesis
+// 发音：优先播预编译 MP3（Edge TTS en-US-AnaNeural 预生成 130 个），缺失时回退浏览器 speechSynthesis
 
 import { sfx, speak } from './audio.js';
 import { nextPraise } from './praise.js';
@@ -10,12 +10,27 @@ import { LETTERS, WORDS } from './english-data.js';
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
 const rand = (n) => Math.floor(Math.random() * n);
+/** 洗牌（Fisher-Yates，避免 sort 随机有偏） */
+const shuffle = (arr) => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rand(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
 const TOTAL = 10;
 
 let player = null;
 let state = null;
 let inited = false;
 let lastCat = 'animal';
+let timers = []; // 练习区本轮所有定时器（中途返回时必须清掉，否则状态机会串台）
+const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+let chainTimers = []; // 左侧字母点读三连播的定时器（连点另一张卡时清掉，避免串音）
+const laterChain = (fn, ms) => { chainTimers.push(setTimeout(fn, ms)); };
+const clearChain = () => { chainTimers.forEach(clearTimeout); chainTimers = []; };
 
 /** 播一个预编译音频（缺失时 TTS 保底） */
 function playEn(file, ttsText) {
@@ -27,13 +42,13 @@ function playEn(file, ttsText) {
 
 const playWord = (w) => playEn(`word-${w.en}`, w.en);
 const playLetterName = (L) => playEn(`letter-${L.l}`, L.u);
-const playLetterSound = (L) => playEn(`sound-${L.l}`, L.example);
+const playLetterSound = (L) => playEn(`sound-${L.l}`, L.say || L.example);
 
 /** 字母卡点读：字母名 → 拼读音 → 例词，三连播 */
 function playLetterChain(L) {
   playLetterName(L);
-  setTimeout(() => playLetterSound(L), 1100);
-  setTimeout(() => playWord({ en: L.example }), 2400);
+  laterChain(() => playLetterSound(L), 1100);
+  laterChain(() => playWord({ en: L.example }), 2400);
 }
 
 // ---------- 左侧：学习区 ----------
@@ -44,13 +59,14 @@ function renderWall() {
   LETTERS.forEach((L) => {
     const card = document.createElement('button');
     card.className = 'en-letter';
-    card.innerHTML = `<span class="en-upper">${L.u}</span><span class="en-lower">${L.l}</span><span class="en-eg">${L.emoji} ${L.example}</span>`;
+    card.innerHTML = `<span class="en-upper">${L.u}</span><span class="en-lower">${L.l}</span><span class="en-sound">${L.sound}</span><span class="en-eg">${L.emoji} ${L.example} <i>${L.zh}</i></span>`;
     card.addEventListener('click', () => {
       sfx.pickup();
+      clearChain();
       playLetterChain(L);
       [...wall.children].forEach(c => c.classList.remove('speaking'));
       card.classList.add('speaking');
-      setTimeout(() => card.classList.remove('speaking'), 3600);
+      laterChain(() => card.classList.remove('speaking'), 3600);
     });
     wall.appendChild(card);
   });
@@ -102,28 +118,31 @@ function switchTab(tab) {
 // ---------- 右侧：练习区 ----------
 
 function pickDistracts(items, key, exclude) {
-  return items.filter(x => x[key] !== exclude[key]).sort(() => Math.random() - 0.5).slice(0, 3);
+  return shuffle(items.filter(x => x[key] !== exclude[key])).slice(0, 3);
 }
 
 function genQuestion(mode) {
   if (mode === 'letter') {
     // 听发音选字母：50% 字母名、50% 自然拼读音
-    const idx = rand(LETTERS.length);
-    const L = LETTERS[idx];
-    const bySound = Math.random() < 0.5;
-    const distract = pickDistracts(LETTERS.filter(x => x !== L), 'u', L.u);
-    return { mode, L, bySound, options: [L, ...distract].sort(() => Math.random() - 0.5) };
+    const L = LETTERS[rand(LETTERS.length)];
+    // 同音字母（c / k 都是 /k/）：拼读音题会出现两个正确答案 → 改出字母名题，干扰项也要排除同音
+    const sameSound = LETTERS.filter(x => x.u !== L.u && x.sound === L.sound);
+    const bySound = !sameSound.length && Math.random() < 0.5;
+    const pool = LETTERS.filter(x => x.u !== L.u && x.sound !== L.sound);
+    const distract = pickDistracts(pool, 'u', L.u);
+    return { mode, L, bySound, options: shuffle([L, ...distract]) };
   }
   // 单词两玩法：从全部分类抽词，干扰项优先同分类（提高辨音难度）
   const cats = Object.values(WORDS);
   const cat = cats[rand(cats.length)];
   const w = cat.items[rand(cat.items.length)];
   const distract = pickDistracts(cat.items, 'en', w.en);
-  return { mode, w, options: [w, ...distract].sort(() => Math.random() - 0.5) };
+  return { mode, w, options: shuffle([w, ...distract]) };
 }
 
 function startRound(mode) {
-  state = { mode, idx: 0, correct: 0 };
+  clearTimers();
+  state = { mode, idx: 0, correct: 0, locked: false, wrongs: [] };
   $('#en-right-home').classList.add('hidden');
   $('#en-game').classList.remove('hidden');
   $('#en-finish').classList.add('hidden');
@@ -131,17 +150,22 @@ function startRound(mode) {
 }
 
 function nextQuestion() {
+  if (!state) return;
   state.idx++;
+  state.locked = false;
   state.current = genQuestion(state.mode);
   const q = state.current;
   const modeName = q.mode === 'letter' ? '听发音选字母' : q.mode === 'word' ? '听发音猜单词' : '听发音猜中文';
   $('#en-progress').textContent = `第 ${state.idx} / ${TOTAL} 题 · ${modeName}`;
   $('#en-note').classList.add('hidden');
+  $('#en-bubble').textContent = '选好啦？点击卡片就知道对不对！';
 
   // 大喇叭 + 题面提示（听音猜，不直接显示答案）
   $('#en-target').textContent = q.mode === 'letter' ? '🔤' : '🔊';
-  $('#en-prompt').textContent = q.mode === 'letter' ? (q.bySound ? '听拼读音，选字母' : '听字母名，选字母') : '听一听，是哪个单词？';
-  setTimeout(() => q.mode === 'letter' ? (q.bySound ? playLetterSound(q.L) : playLetterName(q.L)) : playWord(q.w), 350);
+  $('#en-prompt').textContent = q.mode === 'letter'
+    ? (q.bySound ? '听拼读音，选字母' : '听字母名，选字母')
+    : q.mode === 'word' ? '听一听，是哪个单词？' : '听一听，是哪个中文意思？';
+  later(() => q.mode === 'letter' ? (q.bySound ? playLetterSound(q.L) : playLetterName(q.L)) : playWord(q.w), 350);
 
   const box = $('#en-options');
   box.innerHTML = '';
@@ -152,15 +176,24 @@ function nextQuestion() {
     else if (q.mode === 'word') btn.innerHTML = `<span class="en-opt-emoji">${opt.emoji}</span><span class="en-opt-word">${opt.en}</span>`;
     else btn.innerHTML = `<span class="en-opt-emoji">${opt.emoji}</span><span class="en-opt-word zh">${opt.zh}</span>`;
     btn.addEventListener('click', () => {
-      // 点单词选项先发音，让孩子把音和形对上
-      if (q.mode === 'word') { playWord(opt); setTimeout(() => answer(opt, btn), 1100); }
-      else answer(opt, btn);
+      if (!state || state.locked) return; // 连点保护：一题只判一次
+      if (q.mode === 'word') {
+        // 点单词选项先发音，让孩子把音和形对上；期间锁住按钮，避免连点分数虚高
+        state.locked = true;
+        [...box.children].forEach(b => b.disabled = true);
+        playWord(opt);
+        later(() => answer(opt, btn), 1100);
+      } else {
+        answer(opt, btn);
+      }
     });
     box.appendChild(btn);
   });
 }
 
 function answer(opt, btn) {
+  if (!state) return;
+  state.locked = true;
   const q = state.current;
   const isRight = q.mode === 'letter' ? opt.u === q.L.u : opt.en === q.w.en;
   const bubble = $('#en-bubble');
@@ -184,13 +217,20 @@ function answer(opt, btn) {
       : `<strong>${q.w.en}</strong> ${q.w.ipa} · ${q.w.zh} ${q.w.emoji}`;
     $('#en-note').innerHTML = `正确答案是 ${rightText}`;
     $('#en-note').classList.remove('hidden');
+    state.wrongs.push(q.mode === 'letter'
+      ? { text: `选字母：${q.L.u}${q.L.l}`, right: `${q.L.u}${q.L.l} ${q.L.sound} ${q.L.example}`, wrong: `${opt.u}${opt.l}` }
+      : { text: `听音：${q.w.en}`, right: `${q.w.en} ${q.w.zh}`, wrong: q.mode === 'word' ? opt.en : opt.zh });
     // 重播正确答案发音（两遍加深印象）
-    if (q.mode === 'letter') { setTimeout(() => (q.bySound ? playLetterSound(q.L) : playLetterName(q.L)), 500); setTimeout(() => playLetterName(q.L), 1900); }
-    else { setTimeout(() => playWord(q.w), 500); setTimeout(() => playWord(q.w), 2100); }
+    const replay = q.mode === 'letter'
+      ? () => (q.bySound ? playLetterSound(q.L) : playLetterName(q.L))
+      : () => playWord(q.w);
+    later(replay, 500);
+    later(replay, q.mode === 'letter' ? 1900 : 2100);
   }
   [...$('#en-options').children].forEach(b => b.disabled = true);
 
-  setTimeout(() => {
+  later(() => {
+    if (!state) return;
     [...$('#en-options').children].forEach(b => { b.classList.remove('right', 'wrong'); b.disabled = false; });
     if (state.idx >= TOTAL) finishRound();
     else nextQuestion();
@@ -198,10 +238,11 @@ function answer(opt, btn) {
 }
 
 function finishRound() {
+  clearTimers();
   const level = { letter: 30, word: 31, mean: 32 }[state.mode];
   const rate = Math.round(state.correct / TOTAL * 100);
   const { starsEarned, streakDays } = recordQuizResult({
-    module: 'en', level, correct: state.correct, total: TOTAL, wrongs: [],
+    module: 'en', level, correct: state.correct, total: TOTAL, wrongs: state.wrongs,
   });
   $('#en-game').classList.add('hidden');
   const fin = $('#en-finish');
@@ -232,10 +273,20 @@ function goHome() {
   document.dispatchEvent(new CustomEvent('en:home'));
 }
 
+/** 中途退出本轮：清定时器 + 丢弃状态（否则结算面板会延迟弹出、误记星星和打卡） */
+export function stopRound() {
+  clearTimers();
+  try { if (player) player.pause(); } catch { /* 静默 */ }
+  state = null;
+}
+
 /** 初始化英语乐园（懒加载，只绑一次） */
 export function initEnglish() {
   if (inited) return;
   inited = true;
+
+  // 页面返回按钮（main.js 派发 en:quit）时中止进行中的本轮
+  document.addEventListener('en:quit', stopRound);
 
   // 左侧学习区
   renderWall();

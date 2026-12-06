@@ -2,7 +2,7 @@
 
 import { buildExplanation } from './explain.js';
 import { sfx } from './audio.js';
-import { POOLS, playPinyin, playSyllable, show, SYLLABLES } from './pinyin.js';
+import { POOLS, playPinyin, playSyllable, show, SYLLABLES, sylLabel, finalLabel } from './pinyin.js';
 
 const $ = (sel) => document.querySelector(sel);
 const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -51,7 +51,7 @@ function buildPyLesson() {
       title: `拼音拼读：${syl.py}`,
       autoplay: () => playSyllable(syl),
       steps: [
-        { icon: '👀', text: `看一看：声母 <b>${syl.ini}</b> 加上韵母 <b>${syl.fin}</b>`, math: `${syl.ini} + ${syl.fin}` },
+        { icon: '👀', text: `看一看：声母 <b>${syl.ini}</b> 加上韵母 <b>${finalLabel(syl)}</b>（第 ${syl.tone} 声）`, math: sylLabel(syl) },
         { icon: '🗣️', text: '拼出来，读一读：', math: `${wordBtn(syl.file, syl.py)}` },
         { icon: '✅', text: `这个音节就是「<b>${syl.char}</b>」字！`, final: true },
         ...(sameIni.length ? [{ icon: '✏️', text: `「${syl.ini}」还能拼：`, math: wordList(sameIni, 3) }] : []),

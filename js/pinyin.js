@@ -1,5 +1,5 @@
 // 拼音王国（二期全量）：单韵母 / 声母 / 复韵母 / 鼻韵母 / 整体认读 + 听音认形 / 看形选音 / 声调挑战 / 拼读拼字
-// 发音：优先播预编译 MP3（Edge TTS 预生成，158 个），缺失时回退浏览器 speechSynthesis
+// 发音：优先播预编译 MP3（Edge TTS 预生成，156 个），缺失时回退浏览器 speechSynthesis
 
 import { sfx, speak } from './audio.js';
 import { nextPraise } from './praise.js';
@@ -35,9 +35,14 @@ const FILE = {
 
 /** 声调标注规则（供 SYLLABLES 构建与拼读展示使用） */
 const TONE_MARKS = { a:['ā','á','ǎ','à'], o:['ō','ó','ǒ','ò'], e:['ē','é','ě','è'], i:['ī','í','ǐ','ì'], u:['ū','ú','ǔ','ù'], 'ü':['ǖ','ǘ','ǚ','ǜ'] };
-const MAIN_VOWEL = { ai:'a', ei:'e', ui:'i', ao:'a', ou:'o', iu:'u', ie:'e', 'üe':'e', er:'e', an:'a', en:'e', in:'i', un:'u', 'ün':'u', ang:'a', eng:'e', ing:'i', ong:'o' };
-/** 给韵母加上正确位置的声调符号，如 in+2 → ín（语文标准：ai 标 a、iu 标 u、ün 标 u…） */
-function toneFinal(fin, tone) {
+/** 每个韵母标调的主元音（有 a 找 a，没 a 找 o e，i u 并列标在后） */
+const MAIN_VOWEL = {
+  a:'a', o:'o', e:'e', i:'i', u:'u', 'ü':'ü',
+  ai:'a', ei:'e', ui:'i', ao:'a', ou:'o', iu:'u', ie:'e', 'üe':'e', ue:'e', er:'e',
+  an:'a', en:'e', in:'i', un:'u', 'ün':'ü', ang:'a', eng:'e', ing:'i', ong:'o',
+};
+/** 给韵母加上正确位置的声调符号，如 in+2 → ín（语文标准：ai 标 a、iu 标 u、ün 标 ü…） */
+export function toneFinal(fin, tone) {
   const v = MAIN_VOWEL[fin];
   if (!v) return fin;
   const marked = TONE_MARKS[v]?.[tone - 1];
@@ -56,8 +61,8 @@ export const SYLLABLES = [
   ['d','ao',4,'到'], ['t','ao',1,'涛'], ['n','ao',3,'脑'], ['l','ao',4,'老'], ['g','ao',1,'高'], ['h','ao',3,'好'],
   ['g','ou',3,'狗'], ['h','ou',4,'后'], ['t','ou',2,'头'], ['d','ou',4,'豆'],
   ['n','iu',2,'牛'], ['l','iu',4,'六'], ['q','iu',2,'球'], ['j','iu',3,'酒'],
-  ['x','ie',4,'谢'], ['j','ie',3,'姐'], ['y','e',4,'夜'],
-  ['x','ue',3,'雪'], ['y','ue',4,'月'], ['q','ue',2,'缺'],
+  ['x','ie',4,'谢'], ['j','ie',3,'姐'],
+  ['x','ue',3,'雪'], ['q','ue',1,'缺'],
   ['n','ü',3,'女'], ['l','ü',4,'绿'],
   ['sh','an',1,'山'], ['s','an',3,'伞'], ['r','an',2,'然'],
   ['m','en',2,'门'], ['r','en',2,'人'], ['f','en',1,'分'],
@@ -74,17 +79,24 @@ export const SYLLABLES = [
 }));
 
 const TONE_NAMES = ['第一声（一声平）', '第二声（二声扬）', '第三声（三声拐弯）', '第四声（四声降）'];
+/** 拼读展示用韵母：j/q/x 后的 üe 写作 ue，但教学时要还原成 üe（雪 = x + üe） */
+const DISPLAY_FINAL = { ue: 'üe' };
+/** 带调韵母展示，如 in+1 → īn */
+export const finalLabel = (syl) => toneFinal(DISPLAY_FINAL[syl.fin] || syl.fin, syl.tone);
 /** 拼读音节展示：声母 + 带调韵母，如 x + īn */
-const sylLabel = (syl) => `${syl.ini} + ${toneFinal(syl.fin, syl.tone)}`;
+export const sylLabel = (syl) => `${syl.ini} + ${finalLabel(syl)}`;
 const TOTAL = 10;
 
 let player = null;
 let state = null;
 let inited = false;
 let lastPool = 'vowel'; // 记住内容池选择（结算后再来一轮不丢失）
+let timers = []; // 本轮所有定时器（中途返回时必须清掉，否则结算面板会延迟弹出并误记星星）
+const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
 
 /** 音频文件名（含声调数字）：单韵母 1-4，其余条目固定 1 */
-function audioFile(py, tone) {
+export function audioFile(py, tone = 1) {
   return `./assets/audio/pinyin/${FILE[py] || py}${MARKS[py] ? tone : 1}.mp3`;
 }
 
@@ -111,10 +123,31 @@ export function playSyllable(syl) {
 export const show = (py, tone = 1) => (MARKS[py] ? MARKS[py][tone - 1] : py);
 
 const rand = (n) => Math.floor(Math.random() * n);
-const pickOther = (pool, exclude) => {
-  const others = pool.filter(x => x !== exclude).sort(() => Math.random() - 0.5);
-  return others.slice(0, 3);
+/** 洗牌（Fisher-Yates，避免 sort 随机有偏） */
+const shuffle = (arr) => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rand(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 };
+
+/** 易混声母 / 韵母：出干扰项时优先挑这些（孩子最容易混的一组） */
+const CONFUSABLE = {
+  b: ['d', 'p', 'q'], d: ['b', 'p', 'q'], p: ['b', 'd', 'q'], q: ['p', 'b', 'd'],
+  n: ['l'], l: ['n'],
+  z: ['zh'], zh: ['z'], c: ['ch'], ch: ['c'], s: ['sh'], sh: ['s'],
+  an: ['ang'], ang: ['an'], en: ['eng'], eng: ['en'], in: ['ing'], ing: ['in'],
+};
+
+/** 抽 3 个干扰项：优先易混项，不够再随机补 */
+function pickDistracts(items, answer) {
+  const others = items.filter(x => x !== answer);
+  const prefer = shuffle((CONFUSABLE[answer] || []).filter(x => others.includes(x)));
+  const rest = shuffle(others.filter(x => !prefer.includes(x)));
+  return [...prefer, ...rest].slice(0, 3);
+}
 
 function genQuestion() {
   const { pool, mode } = state;
@@ -124,17 +157,24 @@ function genQuestion() {
     const tone = 1 + rand(4);
     return {
       kind: 'tone', py, tone,
-      options: [1, 2, 3, 4].sort(() => Math.random() - 0.5),
+      options: shuffle([1, 2, 3, 4]),
       label: show(py, tone),
     };
   }
   if (mode === 'word') {
-    // 拼读拼字：声母 + 韵母 → 选例字
+    // 拼读拼字：声母 + 韵母 → 选例字（干扰项优先同声母/同韵母，拼读最像）
     const syl = SYLLABLES[rand(SYLLABLES.length)];
-    const chars = pickOther(SYLLABLES.map(s => s.char), syl.char);
+    const others = SYLLABLES.filter(s => s.char !== syl.char);
+    const alike = shuffle(others.filter(s => s.ini === syl.ini || s.fin === syl.fin));
+    const chars = [];
+    for (const s of [...alike, ...shuffle(others)]) {
+      if (chars.includes(s.char)) continue;
+      chars.push(s.char);
+      if (chars.length === 3) break;
+    }
     return {
       kind: 'word', syl,
-      options: [syl.char, ...chars].sort(() => Math.random() - 0.5),
+      options: shuffle([syl.char, ...chars]),
       label: sylLabel(syl),
     };
   }
@@ -145,15 +185,17 @@ function genQuestion() {
   do { py = items[rand(items.length)]; } while (state.used.has(py) && guard++ < 30);
   state.used.add(py);
   const tone = MARKS[py] ? 1 + rand(4) : 1;
-  const distract = pickOther(items, py);
+  const distract = pickDistracts(items, py);
   return {
     kind: mode, py, tone,
-    options: [py, ...distract].sort(() => Math.random() - 0.5),
+    options: shuffle([py, ...distract]),
+    label: show(py, tone), // 看形选音的题干（听音认形用 🔊 占位）
   };
 }
 
 function startRound(mode) {
-  state = { mode, pool: lastPool, idx: 0, correct: 0, used: new Set() };
+  clearTimers();
+  state = { mode, pool: lastPool, idx: 0, correct: 0, used: new Set(), locked: false, wrongs: [] };
   $('#py-home').classList.add('hidden');
   $('#py-game').classList.remove('hidden');
   $('#py-finish').classList.add('hidden');
@@ -161,7 +203,9 @@ function startRound(mode) {
 }
 
 function nextQuestion() {
+  if (!state) return;
   state.idx++;
+  state.locked = false;
   state.current = genQuestion();
   const q = state.current;
   $('#py-progress').textContent = `第 ${state.idx} / ${TOTAL} 题 · ${
@@ -169,13 +213,14 @@ function nextQuestion() {
   }`;
   $('#py-note').textContent = '';
   $('#py-note').classList.add('hidden');
+  $('#py-bubble').textContent = '选好啦？点击卡片就知道对不对！';
 
   if (q.kind === 'listen' || q.kind === 'tone') {
     $('#py-target').textContent = q.kind === 'tone' ? q.py.toUpperCase() : '🔊';
-    setTimeout(() => playPinyin(q.py, q.tone), 350);
+    later(() => playPinyin(q.py, q.tone), 350);
   } else {
     $('#py-target').textContent = q.label;
-    if (q.kind === 'word') setTimeout(() => playSyllable(q.syl), 350);
+    if (q.kind === 'word') later(() => playSyllable(q.syl), 350);
   }
 
   const box = $('#py-options');
@@ -188,9 +233,13 @@ function nextQuestion() {
     else if (q.kind === 'word') btn.textContent = opt;
     else btn.textContent = '🔊';
     btn.addEventListener('click', () => {
+      if (!state || state.locked) return; // 连点保护：一题只判一次
       if (q.kind === 'read') {
+        // 看形选音：先点读该选项，1 秒后再判题（期间锁住，避免连点重复判题）
+        state.locked = true;
+        [...box.children].forEach(b => b.disabled = true);
         playPinyin(opt, q.tone);
-        setTimeout(() => answer(opt, btn), 1000);
+        later(() => answer(opt, btn), 1000);
       } else {
         answer(opt, btn);
       }
@@ -200,17 +249,27 @@ function nextQuestion() {
 }
 
 function answer(opt, btn) {
+  if (!state) return;
+  state.locked = true;
   const q = state.current;
-  let isRight, rightText;
+  let isRight, noteHtml, wrongRecord;
   if (q.kind === 'tone') {
     isRight = opt === q.tone;
-    rightText = `${show(q.py, q.tone)} · ${TONE_NAMES[q.tone - 1]}`;
+    noteHtml = `正确答案是 <strong>${show(q.py, q.tone)}</strong> · ${TONE_NAMES[q.tone - 1]}`;
+    wrongRecord = { text: `声调挑战：${q.py}`, right: `${show(q.py, q.tone)} ${TONE_NAMES[q.tone - 1]}`, wrong: MARKS[q.py][opt - 1] };
   } else if (q.kind === 'word') {
     isRight = opt === q.syl.char;
-    rightText = `${sylLabel(q.syl)} → ${q.syl.char}（${q.syl.py}）`;
+    noteHtml = `正确答案是 <strong>${q.syl.char}</strong>（${q.syl.py}）· 拼读：${sylLabel(q.syl)}`;
+    wrongRecord = { text: `拼读拼字：${sylLabel(q.syl)}`, right: `${q.syl.char}（${q.syl.py}）`, wrong: opt };
   } else {
     isRight = opt === q.py;
-    rightText = `${show(q.py, q.tone)}${MARKS[q.py] ? ' · ' + TONE_NAMES[q.tone - 1] : ''}`;
+    const toneTip = MARKS[q.py] ? ' · ' + TONE_NAMES[q.tone - 1] : '';
+    noteHtml = `正确答案是 <strong>${show(q.py, q.tone)}</strong>${toneTip}`;
+    wrongRecord = {
+      text: `${q.kind === 'listen' ? '听音认形' : '看形选音'}：${POOLS[state.pool].label}`,
+      right: `${show(q.py, q.tone)}${toneTip}`,
+      wrong: show(opt, q.tone),
+    };
   }
   const bubble = $('#py-bubble');
 
@@ -228,17 +287,17 @@ function answer(opt, btn) {
     setMood('sad');
     btn.classList.add('wrong');
     bubble.textContent = '唔，再听一听～';
+    state.wrongs.push(wrongRecord);
     // 解析：正确答案 + 声调口诀 / 拼读过程
-    $('#py-note').innerHTML = `正确答案是 <strong>${rightText.split(' · ')[0]}</strong>${
-      rightText.includes(' · ') ? ' · ' + rightText.split(' · ')[1] : rightText.includes('→') ? ' · ' + rightText.split('→ ')[1] : ''
-    }`;
+    $('#py-note').innerHTML = noteHtml;
     $('#py-note').classList.remove('hidden');
-    if (q.kind === 'word') setTimeout(() => playSyllable(q.syl), 500);
-    else setTimeout(() => playPinyin(q.py, q.tone), 500);
+    if (q.kind === 'word') later(() => playSyllable(q.syl), 500);
+    else later(() => playPinyin(q.py, q.tone), 500);
   }
   [...$('#py-options').children].forEach(b => b.disabled = true);
 
-  setTimeout(() => {
+  later(() => {
+    if (!state) return;
     [...$('#py-options').children].forEach(b => {
       b.classList.remove('right', 'wrong');
       b.disabled = false;
@@ -249,11 +308,13 @@ function answer(opt, btn) {
 }
 
 function finishRound() {
+  clearTimers();
   const { mode, pool } = state;
-  const level = mode === 'tone' ? 15 : mode === 'word' ? 20 : POOLS[pool].level;
+  // 听音认形 / 看形选音 分开统计（level 10~14 听音认形，40~44 看形选音）
+  const level = mode === 'tone' ? 15 : mode === 'word' ? 20 : POOLS[pool].level + (mode === 'read' ? 30 : 0);
   const rate = Math.round(state.correct / TOTAL * 100);
   const { starsEarned, streakDays } = recordQuizResult({
-    module: 'py', level, correct: state.correct, total: TOTAL, wrongs: [],
+    module: 'py', level, correct: state.correct, total: TOTAL, wrongs: state.wrongs,
   });
   $('#py-game').classList.add('hidden');
   const fin = $('#py-finish');
@@ -286,10 +347,20 @@ function goHome() {
   document.dispatchEvent(new CustomEvent('py:home'));
 }
 
+/** 中途退出本轮：清定时器 + 丢弃状态（否则结算面板会延迟弹出、误记星星和打卡） */
+export function stopRound() {
+  clearTimers();
+  try { if (player) player.pause(); } catch { /* 静默 */ }
+  state = null;
+}
+
 /** 初始化拼音王国（懒加载，只绑一次） */
 export function initPinyin() {
   if (inited) return;
   inited = true;
+
+  // 页面返回按钮（main.js 派发 py:quit）时中止进行中的本轮
+  document.addEventListener('py:quit', stopRound);
 
   // 内容池切换标签
   const tabs = $('#py-pools');
@@ -299,7 +370,6 @@ export function initPinyin() {
     tab.textContent = pool.label;
     tab.dataset.pool = key;
     tab.addEventListener('click', () => {
-      state = { pool: key };
       lastPool = key;
       [...tabs.children].forEach(t => t.classList.toggle('active', t.dataset.pool === key));
       sfx.pickup();
@@ -307,7 +377,6 @@ export function initPinyin() {
     tabs.appendChild(tab);
   });
   tabs.firstChild.classList.add('active');
-  state = { pool: 'vowel' };
 
   $('#py-btn-listen').addEventListener('click', () => { sfx.pickup(); startRound('listen'); });
   $('#py-btn-read').addEventListener('click', () => { sfx.pickup(); startRound('read'); });

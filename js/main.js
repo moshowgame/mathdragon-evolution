@@ -80,6 +80,8 @@ function init() {
     const pyGame = document.getElementById('py-game');
     const pyFinish = document.getElementById('py-finish');
     if (!pyGame.classList.contains('hidden') || !pyFinish.classList.contains('hidden')) {
+      // 中止本轮（清定时器），否则结算面板会延迟弹出并误记星星
+      document.dispatchEvent(new CustomEvent('py:quit'));
       pyGame.classList.add('hidden');
       pyFinish.classList.add('hidden');
       document.getElementById('py-home').classList.remove('hidden');
@@ -99,6 +101,7 @@ function init() {
     const enGame = document.getElementById('en-game');
     const enFinish = document.getElementById('en-finish');
     if (!enGame.classList.contains('hidden') || !enFinish.classList.contains('hidden')) {
+      document.dispatchEvent(new CustomEvent('en:quit'));
       enGame.classList.add('hidden');
       enFinish.classList.add('hidden');
       document.getElementById('en-right-home').classList.remove('hidden');
@@ -169,7 +172,7 @@ function init() {
 
   // 版本号 + 检查更新：清理 Service Worker 与 Cache Storage 并强制刷新
   // 注意：只清 caches（HTTP 缓存），localStorage（星星/错题本/打卡）完全不动
-  const APP_VERSION = 'v2026.12.06';
+  const APP_VERSION = 'v2026.12.06.1';
   $('#app-version').textContent = APP_VERSION;
   $('#btn-hard-reload').addEventListener('click', async () => {
     const btn = $('#btn-hard-reload');
@@ -219,9 +222,9 @@ function init() {
     showScreen('home');
   });
 
-  // 重做错题（从报告页）
+  // 重做错题（从报告页）：只重做算术错题，拼音/英语错题是文本题，不能重建
   $('#btn-redo-wrongs').addEventListener('click', () => {
-    const wrongs = renderReport();
+    const wrongs = renderReport().filter(w => !w.text && typeof w.a === 'number' && typeof w.b === 'number');
     if (!wrongs.length) return;
     startQuiz({
       questions: questionsFromWrongs(wrongs),

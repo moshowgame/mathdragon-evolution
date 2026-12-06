@@ -4,7 +4,11 @@ import { getReport } from './storage.js';
 
 const MODULE_NAMES = { add: '加法', sub: '减法', mult: '乘法', div: '除法', eq: '方程', py: '拼音', en: '英语' };
 const LEVEL_NAMES = {
-  py: { 10: '单韵母', 11: '声母', 12: '复韵母', 13: '鼻韵母', 14: '整体认读', 15: '声调挑战', 20: '拼读拼字' },
+  py: {
+    10: '单韵母 · 听音认形', 11: '声母 · 听音认形', 12: '复韵母 · 听音认形', 13: '鼻韵母 · 听音认形', 14: '整体认读 · 听音认形',
+    40: '单韵母 · 看形选音', 41: '声母 · 看形选音', 42: '复韵母 · 看形选音', 43: '鼻韵母 · 看形选音', 44: '整体认读 · 看形选音',
+    15: '声调挑战', 20: '拼读拼字',
+  },
   en: { 30: '字母', 31: '猜单词', 32: '猜中文' },
 };
 
@@ -44,7 +48,14 @@ export function renderReport() {
   if (recent.length === 0) {
     listEl.innerHTML = '<p class="report-empty">错题本是空的，太厉害啦！🎉</p>';
   } else {
-    listEl.innerHTML = recent.map(w => `
+    listEl.innerHTML = recent.map(w => w.text
+      ? `
+      <div class="wrong-item">
+        <span class="wrong-expr">${w.text}</span>
+        <span class="wrong-mine">正确：${w.right} · 孩子答了 ${w.wrong}</span>
+        <span class="wrong-date">${w.date}</span>
+      </div>`
+      : `
       <div class="wrong-item">
         <span class="wrong-expr">${w.a} ${w.op} ${w.b} = ${w.answer}</span>
         <span class="wrong-mine">孩子答了 ${w.wrong}</span>
