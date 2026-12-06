@@ -19,11 +19,17 @@ globalThis.document = {
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 globalThis.CustomEvent = class { constructor(type) { this.type = type; } };
 
-const { POOLS, SYLLABLES, toneFinal, finalLabel, sylLabel, audioFile } = await import('../js/pinyin.js');
-const { LETTERS, WORDS } = await import('../js/english-data.js');
-
 const results = [];
 const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${name}${extra ? ' · ' + extra : ''}`);
+
+const { POOLS, SYLLABLES, toneFinal, finalLabel, sylLabel, audioFile } = await import('../js/pinyin.js');
+const { LETTERS, WORDS, FAMILIES } = await import('../js/english-data.js');
+// 新增模块也要能正常加载（语法 / 依赖检查）
+for (const f of ['../js/english.js', '../js/split.js', '../js/puzzle.js', '../js/worksheet.js']) {
+  try { await import(f); check(`模块可加载：${f.replace('../js/', '')}`, true); }
+  catch (e) { check(`模块可加载：${f.replace('../js/', '')}`, false, e.message); }
+}
+
 const TONE = /[āáǎàōóǒòēéěèīíǐìūúǔùǖǘǚǜ]/;
 const PINYIN_DIR = 'assets/audio/pinyin';
 const EN_DIR = 'assets/audio/english';
@@ -119,7 +125,28 @@ check('同分类内中文不重复（干扰项无歧义）', zhDup.length === 0,
 const ipaBad = allWords.filter(w => !/^\/.+\/$/.test(w.ipa)).map(w => w.en);
 check('音标格式统一为 /…/', ipaBad.length === 0, ipaBad.join(','));
 
-// ---------- 6. 生成脚本与数据不漂移 ----------
+// ---------- 6. 词族拼词 ----------
+check('6 个词族 × 4 词', FAMILIES.length === 6 && FAMILIES.every(f => f.items.length === 4));
+const famBad = [];
+const famMissing = [];
+const famDrift = [];
+const genEnSrc = readFileSync('tools/gen-english-audio.mjs', 'utf8');
+for (const fam of FAMILIES) {
+  const onsets = fam.items.map(i => i.en.slice(0, i.en.length - fam.tail.length));
+  if (!fam.items.every(i => i.en.endsWith(fam.tail))) famBad.push(`${fam.tail} 词尾不一致`);
+  if (onsets.some(o => !o)) famBad.push(`${fam.tail} 有空首字母`);
+  if (new Set(onsets).size !== onsets.length) famBad.push(`${fam.tail} 首字母重复`);
+  if (new Set(fam.items.map(i => i.zh)).size !== fam.items.length) famBad.push(`${fam.tail} 中文重复`);
+  for (const i of fam.items) {
+    if (!existsSync(`${EN_DIR}/word-${i.en}.mp3`)) famMissing.push(i.en);
+    if (!genEnSrc.includes(`'${i.en}'`)) famDrift.push(i.en);
+  }
+}
+check('词族数据自洽（词尾 / 首字母 / 中文不重复）', famBad.length === 0, famBad.join('；'));
+check('词族单词音频齐全', famMissing.length === 0, famMissing.join(','));
+check('英语音频脚本覆盖词族单词', famDrift.length === 0, famDrift.join(','));
+
+// ---------- 7. 生成脚本与数据不漂移 ----------
 const genEn = readFileSync('tools/gen-english-audio.mjs', 'utf8');
 const genPy = readFileSync('tools/gen-pinyin-audio.mjs', 'utf8');
 const driftEn = [...allWords.map(w => w.en), ...LETTERS.map(L => L.example)].filter(w => !genEn.includes(`'${w}'`));

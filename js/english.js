@@ -5,7 +5,7 @@ import { sfx, speak } from './audio.js';
 import { nextPraise } from './praise.js';
 import { setMood, playFX } from './dragon.js';
 import { recordQuizResult } from './storage.js';
-import { LETTERS, WORDS } from './english-data.js';
+import { LETTERS, WORDS, FAMILIES } from './english-data.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -130,14 +130,23 @@ function genQuestion(mode) {
     const bySound = !sameSound.length && Math.random() < 0.5;
     const pool = LETTERS.filter(x => x.u !== L.u && x.sound !== L.sound);
     const distract = pickDistracts(pool, 'u', L.u);
-    return { mode, L, bySound, options: shuffle([L, ...distract]) };
+    return { mode, L, bySound, answerOpt: L, options: shuffle([L, ...distract]) };
+  }
+  if (mode === 'family') {
+    // 词族拼词：给尾音 + 中文 + 发音，从 4 个首字母里挑出正确的拼成单词
+    const fam = FAMILIES[rand(FAMILIES.length)];
+    const w = fam.items[rand(fam.items.length)];
+    const on = w.en.slice(0, w.en.length - fam.tail.length);
+    const allOnsets = [...new Set(FAMILIES.flatMap(f => f.items.map(i => i.en.slice(0, i.en.length - f.tail.length))))];
+    const distract = shuffle(allOnsets.filter(x => x !== on)).slice(0, 3);
+    return { mode, w, tail: fam.tail, on, answerOpt: on, options: shuffle([on, ...distract]) };
   }
   // 单词两玩法：从全部分类抽词，干扰项优先同分类（提高辨音难度）
   const cats = Object.values(WORDS);
   const cat = cats[rand(cats.length)];
   const w = cat.items[rand(cat.items.length)];
   const distract = pickDistracts(cat.items, 'en', w.en);
-  return { mode, w, options: shuffle([w, ...distract]) };
+  return { mode, w, answerOpt: w, options: shuffle([w, ...distract]) };
 }
 
 function startRound(mode) {
@@ -155,7 +164,7 @@ function nextQuestion() {
   state.locked = false;
   state.current = genQuestion(state.mode);
   const q = state.current;
-  const modeName = q.mode === 'letter' ? '听发音选字母' : q.mode === 'word' ? '听发音猜单词' : '听发音猜中文';
+  const modeName = q.mode === 'letter' ? '听发音选字母' : q.mode === 'word' ? '听发音猜单词' : q.mode === 'mean' ? '听发音猜中文' : '词族拼词';
   $('#en-progress').textContent = `第 ${state.idx} / ${TOTAL} 题 · ${modeName}`;
   $('#en-note').classList.add('hidden');
   $('#en-bubble').textContent = '选好啦？点击卡片就知道对不对！';
@@ -164,15 +173,24 @@ function nextQuestion() {
   $('#en-target').textContent = q.mode === 'letter' ? '🔤' : '🔊';
   $('#en-prompt').textContent = q.mode === 'letter'
     ? (q.bySound ? '听拼读音，选字母' : '听字母名，选字母')
-    : q.mode === 'word' ? '听一听，是哪个单词？' : '听一听，是哪个中文意思？';
+    : q.mode === 'word' ? '听一听，是哪个单词？' : q.mode === 'mean' ? '听一听，是哪个中文意思？' : '听一听，把单词拼出来';
   later(() => q.mode === 'letter' ? (q.bySound ? playLetterSound(q.L) : playLetterName(q.L)) : playWord(q.w), 350);
 
   const box = $('#en-options');
+  box.classList.toggle('family', q.mode === 'family');
   box.innerHTML = '';
+  if (q.mode === 'family') {
+    // 词族：空槽 + 尾音 + 中文提示，下面 4 个首字母积木
+    box.innerHTML = `<div class="en-family">
+      <span class="en-slot">?</span><span class="en-tail">${q.tail}</span>
+      <span class="en-family-zh">${q.w.zh}</span>
+    </div>`;
+  }
   q.options.forEach((opt) => {
     const btn = document.createElement('button');
     btn.className = 'en-option';
     if (q.mode === 'letter') btn.innerHTML = `<span class="en-opt-letter">${opt.u}${opt.l}</span>`;
+    else if (q.mode === 'family') btn.innerHTML = `<span class="en-opt-letter">${opt}</span>`;
     else if (q.mode === 'word') btn.innerHTML = `<span class="en-opt-emoji">${opt.emoji}</span><span class="en-opt-word">${opt.en}</span>`;
     else btn.innerHTML = `<span class="en-opt-emoji">${opt.emoji}</span><span class="en-opt-word zh">${opt.zh}</span>`;
     btn.addEventListener('click', () => {
@@ -195,7 +213,7 @@ function answer(opt, btn) {
   if (!state) return;
   state.locked = true;
   const q = state.current;
-  const isRight = q.mode === 'letter' ? opt.u === q.L.u : opt.en === q.w.en;
+  const isRight = opt === q.answerOpt;
   const bubble = $('#en-bubble');
 
   if (isRight) {
@@ -214,12 +232,16 @@ function answer(opt, btn) {
     bubble.textContent = '再听一听～';
     const rightText = q.mode === 'letter'
       ? `<strong>${q.L.u} ${q.L.l}</strong> · ${q.L.sound} · ${q.L.emoji} ${q.L.example}`
-      : `<strong>${q.w.en}</strong> ${q.w.ipa} · ${q.w.zh} ${q.w.emoji}`;
+      : q.mode === 'family'
+        ? `<strong>${q.w.en}</strong> · ${q.w.zh}`
+        : `<strong>${q.w.en}</strong> ${q.w.ipa} · ${q.w.zh} ${q.w.emoji}`;
     $('#en-note').innerHTML = `正确答案是 ${rightText}`;
     $('#en-note').classList.remove('hidden');
     state.wrongs.push(q.mode === 'letter'
       ? { text: `选字母：${q.L.u}${q.L.l}`, right: `${q.L.u}${q.L.l} ${q.L.sound} ${q.L.example}`, wrong: `${opt.u}${opt.l}` }
-      : { text: `听音：${q.w.en}`, right: `${q.w.en} ${q.w.zh}`, wrong: q.mode === 'word' ? opt.en : opt.zh });
+      : q.mode === 'family'
+        ? { text: `词族拼词：?${q.tail}`, right: `${q.w.en} ${q.w.zh}`, wrong: `${opt}${q.tail}` }
+        : { text: `听音：${q.w.en}`, right: `${q.w.en} ${q.w.zh}`, wrong: q.mode === 'word' ? opt.en : opt.zh });
     // 重播正确答案发音（两遍加深印象）
     const replay = q.mode === 'letter'
       ? () => (q.bySound ? playLetterSound(q.L) : playLetterName(q.L))
@@ -239,7 +261,7 @@ function answer(opt, btn) {
 
 function finishRound() {
   clearTimers();
-  const level = { letter: 30, word: 31, mean: 32 }[state.mode];
+  const level = { letter: 30, word: 31, mean: 32, family: 33 }[state.mode];
   const rate = Math.round(state.correct / TOTAL * 100);
   const { starsEarned, streakDays } = recordQuizResult({
     module: 'en', level, correct: state.correct, total: TOTAL, wrongs: state.wrongs,
@@ -298,6 +320,7 @@ export function initEnglish() {
   $('#en-btn-word').addEventListener('click', () => { sfx.pickup(); startRound('word'); });
   $('#en-btn-mean').addEventListener('click', () => { sfx.pickup(); startRound('mean'); });
   $('#en-btn-letter').addEventListener('click', () => { sfx.pickup(); startRound('letter'); });
+  $('#en-btn-family').addEventListener('click', () => { sfx.pickup(); startRound('family'); });
   $('#en-replay').addEventListener('click', () => {
     if (!state?.current) return;
     const q = state.current;

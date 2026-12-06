@@ -23,21 +23,31 @@ function init() {
   // 首页：选择模块（加/减/乘/除/方程/拼音）
   $$('.module-card').forEach(card => {
     card.addEventListener('click', () => {
-      if (card.dataset.module === 'py') {
+      const mod = card.dataset.module;
+      if (mod === 'py') {
         // 拼音王国：独立玩法页
         showScreen('pinyin');
         sfx.pickup();
         import('./pinyin.js').then(m => m.initPinyin());
         return;
       }
-      if (card.dataset.module === 'en') {
+      if (mod === 'en') {
         // 英语乐园：左学习 + 右练习
         showScreen('english');
         sfx.pickup();
         import('./english.js').then(m => m.initEnglish());
         return;
       }
-      setup.module = card.dataset.module;
+      if (mod === 'split' || mod === 'puzzle' || mod === 'print') {
+        // 拆数乐园 / 数字华容道 / 打印练习卷：各自独立页面，懒加载
+        showScreen(mod);
+        sfx.pickup();
+        if (mod === 'split') import('./split.js').then(m => m.initSplit());
+        if (mod === 'puzzle') import('./puzzle.js').then(m => m.initPuzzle());
+        if (mod === 'print') import('./worksheet.js').then(m => m.initWorksheet());
+        return;
+      }
+      setup.module = mod;
       setup.level = null;
       setup.mode = 'normal';
       $('#btn-start').disabled = true;
@@ -116,6 +126,46 @@ function init() {
     showScreen('home');
   });
 
+  // 拆数乐园：游戏中返回玩法选择页，其余时候返回首页
+  $('#btn-back-split').addEventListener('click', () => {
+    const spGame = document.getElementById('sp-game');
+    const spFinish = document.getElementById('sp-finish');
+    if (!spGame.classList.contains('hidden') || !spFinish.classList.contains('hidden')) {
+      document.dispatchEvent(new CustomEvent('split:quit'));
+      spGame.classList.add('hidden');
+      spFinish.classList.add('hidden');
+      document.getElementById('sp-home').classList.remove('hidden');
+      sfx.pickup();
+      return;
+    }
+    renderHomeStats();
+    showScreen('home');
+  });
+  document.addEventListener('split:home', () => {
+    renderHomeStats();
+    showScreen('home');
+  });
+
+  // 数字华容道：游戏中返回难度选择，其余时候返回首页
+  $('#btn-back-puzzle').addEventListener('click', () => {
+    const pzGame = document.getElementById('pz-game');
+    if (!pzGame.classList.contains('hidden')) {
+      document.dispatchEvent(new CustomEvent('puzzle:quit'));
+      pzGame.classList.add('hidden');
+      document.getElementById('pz-home').classList.remove('hidden');
+      sfx.pickup();
+      return;
+    }
+    renderHomeStats();
+    showScreen('home');
+  });
+
+  // 打印练习卷
+  $('#btn-back-print').addEventListener('click', () => {
+    renderHomeStats();
+    showScreen('home');
+  });
+
   // ---------- 收藏到桌面（PWA 安装） ----------
   const btnInstall = $('#btn-install');
   let deferredPrompt = null;
@@ -172,7 +222,7 @@ function init() {
 
   // 版本号 + 检查更新：清理 Service Worker 与 Cache Storage 并强制刷新
   // 注意：只清 caches（HTTP 缓存），localStorage（星星/错题本/打卡）完全不动
-  const APP_VERSION = 'v2026.12.06.1';
+  const APP_VERSION = 'v2026.12.06.2';
   $('#app-version').textContent = APP_VERSION;
   $('#btn-hard-reload').addEventListener('click', async () => {
     const btn = $('#btn-hard-reload');

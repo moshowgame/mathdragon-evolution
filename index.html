@@ -60,6 +60,21 @@
           <span class="module-name">英语乐园</span>
           <span class="module-desc">听发音，认识字母和单词！</span>
         </button>
+        <button class="module-card module-split" data-module="split">
+          <span class="module-emoji">🧩</span>
+          <span class="module-name">拆数乐园</span>
+          <span class="module-desc">凑十、破十，自己动手拆！</span>
+        </button>
+        <button class="module-card module-puzzle" data-module="puzzle">
+          <span class="module-emoji">🔢</span>
+          <span class="module-name">数字华容道</span>
+          <span class="module-desc">滑一滑，把数字排整齐！</span>
+        </button>
+        <button class="module-card module-print" data-module="print">
+          <span class="module-emoji">🖨️</span>
+          <span class="module-name">打印练习卷</span>
+          <span class="module-desc">一键生成 A4 试卷，带答案</span>
+        </button>
       </div>
       <div class="home-actions">
         <button class="btn-home-action learn" id="btn-learn">📚 学习乐园</button>
@@ -246,6 +261,11 @@
             <span class="module-name">拼读拼字</span>
             <span class="module-desc">声母加韵母，拼出哪个字？</span>
           </button>
+          <button class="py-mode-card" id="py-btn-blend">
+            <span class="module-emoji">🏗️</span>
+            <span class="module-name">拼拼乐</span>
+            <span class="module-desc">自己挑声母卡和韵母卡拼出来</span>
+          </button>
         </div>
       </div>
 
@@ -303,6 +323,11 @@
                 <span class="module-name">听发音选字母</span>
                 <span class="module-desc">听名字或拼读，选出字母</span>
               </button>
+              <button class="py-mode-card" id="en-btn-family">
+                <span class="module-emoji">🧱</span>
+                <span class="module-name">词族拼词</span>
+                <span class="module-desc">听发音，挑首字母拼出单词</span>
+              </button>
             </div>
           </div>
           <div id="en-game" class="hidden">
@@ -317,6 +342,113 @@
           <div id="en-finish" class="hidden"></div>
         </div>
       </div>
+    </section>
+
+    <!-- 拆数乐园：凑十 / 破十 -->
+    <section id="screen-split" class="screen hidden">
+      <header class="screen-header">
+        <button class="btn-back" id="btn-back-split">⬅ 返回</button>
+        <h2>🧩 拆数乐园</h2>
+      </header>
+
+      <div id="sp-home">
+        <p class="py-intro">把数拆一拆，凑十法和破十法自己动手算一遍！</p>
+        <div class="py-modes">
+          <button class="py-mode-card" id="sp-btn-make">
+            <span class="module-emoji">🔟</span>
+            <span class="module-name">凑十</span>
+            <span class="module-desc">再放几个就凑满 10？</span>
+          </button>
+          <button class="py-mode-card" id="sp-btn-break">
+            <span class="module-emoji">✂️</span>
+            <span class="module-name">破十</span>
+            <span class="module-desc">15 − 8 拆成三步算</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="sp-game" class="hidden">
+        <div class="py-progress" id="sp-progress">第 1 / 10 题</div>
+        <div class="sp-title" id="sp-title">8 + ? = 10</div>
+        <div id="sp-stage"></div>
+        <div class="py-options" id="sp-options"></div>
+        <div class="question-bubble" id="sp-bubble">选好啦？点击卡片就知道对不对！</div>
+        <div class="py-note hidden" id="sp-note"></div>
+      </div>
+
+      <div id="sp-finish" class="hidden"></div>
+    </section>
+
+    <!-- 数字华容道 -->
+    <section id="screen-puzzle" class="screen hidden">
+      <header class="screen-header">
+        <button class="btn-back" id="btn-back-puzzle">⬅ 返回</button>
+        <h2>🔢 数字华容道</h2>
+      </header>
+
+      <div id="pz-home">
+        <p class="py-intro">点击空格旁边的数字，把它滑到空格子里，把数字按顺序排好！</p>
+        <div class="py-modes">
+          <button class="py-mode-card" id="pz-btn-3">
+            <span class="module-emoji">3️⃣</span>
+            <span class="module-name">3 × 3</span>
+            <span class="module-desc">8 个数字，热身难度</span>
+          </button>
+          <button class="py-mode-card" id="pz-btn-4">
+            <span class="module-emoji">4️⃣</span>
+            <span class="module-name">4 × 4</span>
+            <span class="module-desc">15 个数字，挑战难度</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="pz-game" class="hidden">
+        <div class="pz-info">
+          <span id="pz-size">3 × 3</span>
+          <span>步数 <b id="pz-moves">0</b></span>
+          <span>用时 <b id="pz-time">0</b> 秒</span>
+        </div>
+        <div class="pz-board" id="pz-board"></div>
+        <div class="question-bubble" id="pz-bubble">点一点空格旁边的数字！</div>
+        <div class="py-finish-actions">
+          <button class="btn-start small" id="pz-restart">🔄 重新洗牌</button>
+          <button class="btn-start small" id="pz-modes">📖 换难度</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 打印练习卷 -->
+    <section id="screen-print" class="screen hidden">
+      <header class="screen-header">
+        <button class="btn-back" id="btn-back-print">⬅ 返回</button>
+        <h2>🖨️ 打印练习卷</h2>
+      </header>
+
+      <div class="ws-form no-print">
+        <p class="py-intro">选好模块和难度，一键生成 A4 练习卷，打印出来给孩子练（答案在最后一页）</p>
+        <div class="setup-block">
+          <h3 class="setup-label">📚 模块</h3>
+          <div class="py-pools" id="ws-modules"></div>
+        </div>
+        <div class="setup-block">
+          <h3 class="setup-label">🌈 难度</h3>
+          <div class="py-pools" id="ws-levels"></div>
+        </div>
+        <div class="setup-block">
+          <h3 class="setup-label">🔢 题数</h3>
+          <div class="py-pools" id="ws-counts"></div>
+        </div>
+        <div class="setup-block">
+          <h3 class="setup-label">📄 选项</h3>
+          <div class="py-pools" id="ws-flags"></div>
+        </div>
+        <div class="py-finish-actions">
+          <button class="btn-start small" id="ws-generate">✨ 重新出题</button>
+          <button class="btn-start small" id="ws-print">🖨️ 打印 / 存 PDF</button>
+        </div>
+      </div>
+
+      <div id="print-sheet"></div>
     </section>
 
     <!-- 学习乐园：加减乘除与方程的动画解析 -->

@@ -178,6 +178,19 @@ function genQuestion() {
       label: sylLabel(syl),
     };
   }
+  if (mode === 'blend') {
+    // 拼拼乐：听音节 + 看汉字，自己挑声母卡、韵母卡拼出来
+    const syl = SYLLABLES[rand(SYLLABLES.length)];
+    const inis = [...new Set(SYLLABLES.map(s => s.ini))];
+    const fins = [...new Set(SYLLABLES.map(s => s.fin))];
+    return {
+      kind: 'blend', syl,
+      iniOpts: shuffle([syl.ini, ...pickDistracts(inis, syl.ini)]),
+      finOpts: shuffle([syl.fin, ...pickDistracts(fins, syl.fin)]),
+      pickIni: null, pickFin: null,
+      label: syl.char,
+    };
+  }
   // 听音认形 / 看形选音：从当前内容池抽条目
   const items = POOLS[pool].items;
   let py;
@@ -209,7 +222,7 @@ function nextQuestion() {
   state.current = genQuestion();
   const q = state.current;
   $('#py-progress').textContent = `第 ${state.idx} / ${TOTAL} 题 · ${
-    q.kind === 'tone' ? '声调挑战' : q.kind === 'word' ? '拼读拼字' : POOLS[state.pool].label
+    q.kind === 'tone' ? '声调挑战' : q.kind === 'word' ? '拼读拼字' : q.kind === 'blend' ? '拼拼乐' : POOLS[state.pool].label
   }`;
   $('#py-note').textContent = '';
   $('#py-note').classList.add('hidden');
@@ -220,11 +233,13 @@ function nextQuestion() {
     later(() => playPinyin(q.py, q.tone), 350);
   } else {
     $('#py-target').textContent = q.label;
-    if (q.kind === 'word') later(() => playSyllable(q.syl), 350);
+    if (q.kind === 'word' || q.kind === 'blend') later(() => playSyllable(q.syl), 350);
   }
 
   const box = $('#py-options');
+  box.classList.remove('blend');
   box.innerHTML = '';
+  if (q.kind === 'blend') return renderBlend(q);
   q.options.forEach(opt => {
     const btn = document.createElement('button');
     btn.className = 'py-option';
@@ -246,6 +261,79 @@ function nextQuestion() {
     });
     box.appendChild(btn);
   });
+}
+
+/** 拼拼乐：声母槽 + 韵母槽，各 4 张卡片，拼对后合成带调音节 */
+function renderBlend(q) {
+  const box = $('#py-options');
+  box.classList.add('blend');
+  const finText = (f) => DISPLAY_FINAL[f] || f;
+  box.innerHTML = `
+    <div class="py-slots">
+      <span class="py-slot ${q.pickIni ? 'on' : ''}">${q.pickIni || '声母'}</span>
+      <span class="py-op">+</span>
+      <span class="py-slot ${q.pickFin ? 'on' : ''}">${q.pickFin ? finText(q.pickFin) : '韵母'}</span>
+      <span class="py-op">=</span>
+      <span class="py-slot result ${q.done ? 'on' : ''}">${q.done ? q.syl.py : '？'}</span>
+    </div>
+    <div class="py-blend-row" id="py-ini-row"></div>
+    <div class="py-blend-row" id="py-fin-row"></div>`;
+  const addRow = (rowId, opts, picked, textOf, which) => {
+    const row = box.querySelector(rowId);
+    opts.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.className = 'py-option' + (picked === opt ? ' picked' : '');
+      btn.textContent = textOf(opt);
+      btn.disabled = !!q.done;
+      btn.addEventListener('click', () => pickBlend(q, which, opt));
+      row.appendChild(btn);
+    });
+  };
+  addRow('#py-ini-row', q.iniOpts, q.pickIni, (f) => f, 'ini');
+  addRow('#py-fin-row', q.finOpts, q.pickFin, finText, 'fin');
+}
+
+function pickBlend(q, which, opt) {
+  if (!state || state.locked || q.done) return;
+  if (which === 'ini') { q.pickIni = opt; playPinyin(opt); }
+  else { q.pickFin = opt; playPinyin(DISPLAY_FINAL[opt] || opt); }
+  renderBlend(q);
+  if (q.pickIni && q.pickFin) judgeBlend(q);
+}
+
+function judgeBlend(q) {
+  state.locked = true;
+  const ok = q.pickIni === q.syl.ini && q.pickFin === q.syl.fin;
+  q.done = true;
+  renderBlend(q);
+  const bubble = $('#py-bubble');
+  if (ok) {
+    state.correct++;
+    sfx.correct();
+    setMood('happy');
+    playFX('confetti', 1000);
+    const praise = nextPraise();
+    speak(praise.text, { lang: praise.tts });
+    bubble.textContent = praise.text;
+    later(() => playSyllable(q.syl), 400);
+  } else {
+    sfx.wrong();
+    setMood('sad');
+    bubble.textContent = '再拼一拼～';
+    state.wrongs.push({
+      text: `拼拼乐：${q.syl.char}`,
+      right: `${sylLabel(q.syl)} → ${q.syl.py}`,
+      wrong: `${q.pickIni} + ${DISPLAY_FINAL[q.pickFin] || q.pickFin}`,
+    });
+    $('#py-note').innerHTML = `正确拼法是 <strong>${sylLabel(q.syl)}</strong> → ${q.syl.char}（${q.syl.py}）`;
+    $('#py-note').classList.remove('hidden');
+    later(() => playSyllable(q.syl), 500);
+  }
+  later(() => {
+    if (!state) return;
+    if (state.idx >= TOTAL) finishRound();
+    else nextQuestion();
+  }, ok ? 1700 : 2700);
 }
 
 function answer(opt, btn) {
@@ -311,7 +399,7 @@ function finishRound() {
   clearTimers();
   const { mode, pool } = state;
   // 听音认形 / 看形选音 分开统计（level 10~14 听音认形，40~44 看形选音）
-  const level = mode === 'tone' ? 15 : mode === 'word' ? 20 : POOLS[pool].level + (mode === 'read' ? 30 : 0);
+  const level = mode === 'tone' ? 15 : mode === 'word' ? 20 : mode === 'blend' ? 21 : POOLS[pool].level + (mode === 'read' ? 30 : 0);
   const rate = Math.round(state.correct / TOTAL * 100);
   const { starsEarned, streakDays } = recordQuizResult({
     module: 'py', level, correct: state.correct, total: TOTAL, wrongs: state.wrongs,
@@ -382,13 +470,17 @@ export function initPinyin() {
   $('#py-btn-read').addEventListener('click', () => { sfx.pickup(); startRound('read'); });
   $('#py-btn-tone').addEventListener('click', () => { sfx.pickup(); startRound('tone'); });
   $('#py-btn-word').addEventListener('click', () => { sfx.pickup(); startRound('word'); });
+  $('#py-btn-blend').addEventListener('click', () => { sfx.pickup(); startRound('blend'); });
   $('#py-replay').addEventListener('click', () => {
     if (!state || !state.current) return;
     const q = state.current;
-    if (q.kind === 'word') playSyllable(q.syl);
+    if (q.kind === 'word' || q.kind === 'blend') playSyllable(q.syl);
     else playPinyin(q.py, q.tone);
   });
   $('#py-target').addEventListener('click', () => {
-    if (state && state.current && state.current.kind === 'listen') playPinyin(state.current.py, state.current.tone);
+    if (!state || !state.current) return;
+    const q = state.current;
+    if (q.kind === 'listen') playPinyin(q.py, q.tone);
+    else if (q.kind === 'blend') playSyllable(q.syl);
   });
 }

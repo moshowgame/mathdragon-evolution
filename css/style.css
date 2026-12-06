@@ -840,3 +840,109 @@ body.fx-shake { animation: screen-shake 1.2s ease; }
   0%, 100% { box-shadow: 0 4px 0 rgba(0,0,0,0.1); }
   50% { box-shadow: 0 0 0 8px rgba(255, 179, 0, 0.45), 0 4px 0 rgba(0,0,0,0.1); border-radius: 20px; }
 }
+
+/* ---------- 拆数乐园 ---------- */
+.sp-title { text-align: center; font-size: 40px; font-weight: 900; color: #6a1b9a; margin: 10px 0; }
+.sp-frame { display: grid; grid-template-columns: repeat(5, 44px); gap: 8px; justify-content: center; margin: 12px auto; }
+.sp-cell { width: 44px; height: 44px; border-radius: 12px; border: 3px dashed #ce93d8; background: #faf5ff; }
+.sp-cell.on { border-style: solid; border-color: #ab47bc; background: #ab47bc; }
+.sp-hint { text-align: center; font-size: 18px; color: #4a148c; margin: 8px 0; }
+.sp-hint b { color: #d84315; font-size: 22px; }
+.sp-step {
+  display: flex; align-items: center; gap: 10px; max-width: 420px; margin: 8px auto;
+  padding: 10px 14px; background: #fff; border: 2px solid #e1bee7; border-radius: 14px;
+  font-size: 18px; color: #9e9e9e;
+}
+.sp-step.active { border-color: #ab47bc; color: #4a148c; box-shadow: 0 4px 12px rgba(171, 71, 188, 0.2); }
+.sp-step.done { color: #2e7d32; border-color: #a5d6a7; }
+.sp-step-no {
+  width: 26px; height: 26px; border-radius: 50%; background: #f3e5f5; color: #8e24aa;
+  font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; justify-content: center;
+}
+.sp-step-text { flex: 1; }
+.sp-step-ans {
+  min-width: 40px; text-align: center; font-weight: 900; font-size: 22px; color: #6a1b9a;
+  border-bottom: 3px solid #ce93d8;
+}
+
+/* ---------- 数字华容道 ---------- */
+.pz-info { display: flex; justify-content: center; gap: 18px; font-weight: 800; color: #1565c0; margin: 8px 0; }
+.pz-board { display: grid; gap: 8px; justify-content: center; margin: 14px auto; }
+.pz-board.pz-3 { grid-template-columns: repeat(3, 84px); }
+.pz-board.pz-4 { grid-template-columns: repeat(4, 68px); }
+.pz-tile {
+  height: 84px; font-family: inherit; font-size: 34px; font-weight: 900; color: #1565c0;
+  background: #fff; border: 3px solid #90caf9; border-radius: 16px; cursor: pointer;
+  transition: transform 0.12s;
+}
+.pz-board.pz-4 .pz-tile { height: 68px; font-size: 28px; }
+.pz-tile:hover { transform: scale(1.05); border-color: #1e88e5; }
+.pz-tile.hole { background: #e3f2fd; border: 3px dashed #bbdefb; cursor: default; }
+@media (max-width: 520px) {
+  .pz-board.pz-3 { grid-template-columns: repeat(3, 70px); }
+  .pz-board.pz-4 { grid-template-columns: repeat(4, 56px); }
+  .pz-tile { height: 70px; font-size: 28px; }
+  .pz-board.pz-4 .pz-tile { height: 56px; font-size: 24px; }
+}
+
+/* ---------- 打印练习卷 ---------- */
+.ws-form { max-width: 720px; margin: 0 auto 20px; }
+.ws-form .setup-block { margin-bottom: 12px; }
+#print-sheet { max-width: 720px; margin: 0 auto; }
+.ws-paper { background: #fff; border-radius: 16px; padding: 24px 28px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08); color: #333; }
+.ws-title { font-size: 22px; text-align: center; margin: 0 0 12px; }
+.ws-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 14px; margin-bottom: 14px; }
+.ws-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 24px; }
+.ws-q { display: flex; align-items: baseline; gap: 6px; font-size: 20px; }
+.ws-no { color: #888; font-size: 14px; min-width: 26px; }
+.ws-expr { white-space: nowrap; }
+.ws-blank { flex: 1; min-width: 60px; border-bottom: 2px solid #999; height: 20px; }
+.ws-answers { margin-top: 20px; padding-top: 12px; border-top: 2px dashed #ccc; font-size: 14px; color: #555; }
+.ws-answers h2 { font-size: 16px; margin: 0 0 6px; }
+.ws-foot { text-align: center; font-size: 12px; color: #aaa; margin-top: 16px; }
+
+@media print {
+  body * { visibility: hidden; }
+  #print-sheet, #print-sheet * { visibility: visible; }
+  #print-sheet { position: absolute; left: 0; top: 0; width: 100%; max-width: none; }
+  .ws-paper { box-shadow: none; padding: 0; }
+  .no-print { display: none !important; }
+  .ws-answers { page-break-before: always; }
+  .ws-q { font-size: 18px; }
+}
+
+/* 新增模块卡片配色 */
+.module-split { background: linear-gradient(160deg, #fff 60%, #f3e5f5); }
+.module-split .module-name { color: #8e24aa; }
+.module-puzzle { background: linear-gradient(160deg, #fff 60%, #e0f7fa); }
+.module-puzzle .module-name { color: #00838f; }
+.module-print { background: linear-gradient(160deg, #fff 60%, #fff9c4); }
+.module-print .module-name { color: #f9a825; }
+
+/* 拼拼乐（拼读台） */
+.py-options.blend { grid-template-columns: 1fr; max-width: 520px; }
+.py-slots { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 10px; }
+.py-slot {
+  min-width: 76px; padding: 10px 12px; text-align: center; font-size: 26px; font-weight: 900;
+  color: #b39ddb; background: #faf5ff; border: 3px dashed #ce93d8; border-radius: 16px;
+}
+.py-slot.on { color: #4a148c; background: #f3e5f5; border-style: solid; }
+.py-slot.result { min-width: 100px; }
+.py-op { font-size: 26px; font-weight: 900; color: #8e24aa; }
+.py-blend-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+.py-blend-row .py-option { font-size: 26px; padding: 14px 6px; }
+.py-option.picked { background: #f3e5f5; border-color: #ab47bc; }
+
+/* 词族拼词 */
+.en-options.family { grid-template-columns: repeat(4, 1fr); max-width: 520px; }
+.en-family {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-bottom: 4px;
+}
+.en-slot {
+  min-width: 60px; padding: 10px 12px; text-align: center; font-size: 30px; font-weight: 900;
+  color: #90a4ae; background: #eceff1; border: 3px dashed #90caf9; border-radius: 14px;
+}
+.en-tail { font-size: 34px; font-weight: 900; color: #1565c0; }
+.en-family-zh { margin-left: 14px; font-size: 20px; font-weight: 800; color: #546e7a; }
+.en-options.family .en-option { padding: 12px 4px; }

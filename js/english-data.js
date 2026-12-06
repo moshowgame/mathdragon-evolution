@@ -111,3 +111,16 @@ export const WORDS = {
 
 /** 单词音频文件名（word-apple.mp3 等） */
 export const wordFile = (en) => `word-${en}`;
+
+/**
+ * 词族拼词：尾音相同、只换首字母（自然拼读核心训练）
+ * 每个词族 4 个单词，游戏时给出尾音 + 中文 + 发音，孩子挑首字母拼出单词
+ */
+export const FAMILIES = [
+  { tail: 'at', items: [{ en: 'cat', zh: '猫' }, { en: 'hat', zh: '帽子' }, { en: 'bat', zh: '蝙蝠' }, { en: 'mat', zh: '垫子' }] },
+  { tail: 'ig', items: [{ en: 'pig', zh: '猪' }, { en: 'big', zh: '大的' }, { en: 'dig', zh: '挖' }, { en: 'wig', zh: '假发' }] },
+  { tail: 'op', items: [{ en: 'top', zh: '顶部' }, { en: 'hop', zh: '跳' }, { en: 'mop', zh: '拖把' }, { en: 'pop', zh: '砰' }] },
+  { tail: 'un', items: [{ en: 'sun', zh: '太阳' }, { en: 'fun', zh: '有趣' }, { en: 'run', zh: '跑' }, { en: 'bun', zh: '小面包' }] },
+  { tail: 'en', items: [{ en: 'ten', zh: '十' }, { en: 'pen', zh: '钢笔' }, { en: 'hen', zh: '母鸡' }, { en: 'men', zh: '男士们' }] },
+  { tail: 'og', items: [{ en: 'dog', zh: '狗' }, { en: 'frog', zh: '青蛙' }, { en: 'log', zh: '木头' }, { en: 'fog', zh: '雾' }] },
+];

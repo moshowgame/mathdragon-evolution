@@ -57,6 +57,9 @@ const WORDS = [
   // 字母例词（字母卡三连播第三段）
   'ball', 'egg', 'girl', 'hat', 'ice', 'juice', 'kite', 'lion', 'moon', 'pig',
   'queen', 'sun', 'tree', 'umbrella', 'violin', 'water', 'box', 'zebra',
+  // 词族拼词（js/english-data.js 的 FAMILIES）
+  'bat', 'mat', 'big', 'dig', 'wig', 'top', 'hop', 'mop', 'pop',
+  'fun', 'run', 'bun', 'pen', 'hen', 'men', 'frog', 'log', 'fog',
 ];
 
 // 允许撞音的条目：c / k 的拼读音本来就是同一个 /k/
